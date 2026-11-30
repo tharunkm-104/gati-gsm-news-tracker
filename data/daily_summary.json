@@ -786,8 +786,29 @@
   {
     "date": "2026-11-26",
     "green": 1,
-    "yellow": 0,
+    "yellow": 1,
     "red": 4,
+    "total": 6
+  },
+  {
+    "date": "2026-11-27",
+    "green": 0,
+    "yellow": 6,
+    "red": 2,
+    "total": 8
+  },
+  {
+    "date": "2026-11-28",
+    "green": 3,
+    "yellow": 1,
+    "red": 0,
+    "total": 4
+  },
+  {
+    "date": "2026-11-29",
+    "green": 2,
+    "yellow": 2,
+    "red": 1,
     "total": 5
   }
 ]
