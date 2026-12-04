@@ -824,5 +824,12 @@
     "yellow": 1,
     "red": 0,
     "total": 1
+  },
+  {
+    "date": "2026-12-03",
+    "green": 2,
+    "yellow": 4,
+    "red": 2,
+    "total": 8
   }
 ]
