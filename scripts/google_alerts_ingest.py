@@ -146,6 +146,13 @@ FEEDS = {
         "https://www.google.co.in/alerts/feeds/05363041802822053495/2952985969749403611",
         "https://www.google.co.in/alerts/feeds/05363041802822053495/12120273631982633349"
     ],
+    "News Feeds": [
+        "https://www.google.com/alerts/feeds/05363041802822053495/9836762464265143423",
+        "https://www.google.com/alerts/feeds/05363041802822053495/16739202235047590493",
+        "https://www.google.com/alerts/feeds/05363041802822053495/577234947741527846",
+        "https://www.google.com/alerts/feeds/05363041802822053495/12037076284017183374",
+        "https://www.google.com/alerts/feeds/05363041802822053495/13849199945322735614",
+    ],
 }
 ALL_FEED_URLS = [url for urls in FEEDS.values() for url in urls]
 
