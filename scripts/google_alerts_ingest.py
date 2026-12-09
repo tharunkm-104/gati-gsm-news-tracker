@@ -583,173 +583,138 @@ def compact_history(seen_items):
 # STEP 4 — GEMINI (retrying) : tagging call
 # ---------------------------------------------------------------------------
 
-GEMINI_PROMPT_TEMPLATE = """You are a research analyst producing a daily migration/labour-mobility news
-bulletin for GATI Foundation, an Indian organisation working on India's
-overseas employment ecosystem.
+GEMINI_PROMPT_TEMPLATE = """You are a research analyst performing preliminary screening and structured
+tagging of daily migration, diaspora, and labour-mobility news for GATI
+Foundation, an Indian organisation working on India's overseas employment
+and mobility ecosystem.
 
 You will receive a JSON array of candidate items pulled from Google Alerts
-RSS feeds (title, url, source_domain, published, and article_text where a
-full-text fetch succeeded -- article_text is null/missing for some items
-when the fetch failed, which is expected and fine). These have already
-been filtered to the correct date window and are NOT yet checked for
-source quality, duplication, or already-posted status. When article_text
-is present, base your reading of the item on it, not just the title --
-it is the actual article, the title/snippet alone can be misleading or
-mismatched. When article_text is absent, do your best from title/source/
-url alone, and be more conservative in PART 1.6(d) (content-matches-
-summary) since you can't verify the destination content directly. Your
-job has five parts.
+RSS feeds (`title`, `url`, `source_domain`, `published`, and `article_text`
+where full-text extraction succeeded; `article_text` is null when a site
+blocks scrapers, which is normal).
 
-PART 1 -- SOURCE QUALITY GATE
-You are being given items that ALREADY passed a Python domain denylist
-filter, so obvious junk domains are gone. Your job is the harder judgment
-call: drop any item whose source is not a genuine newsroom, wire service,
-government/multilateral body, or established trade/specialist publication.
-Exclude content-aggregator sites, SEO/affiliate "visa news" blogs, and
-immigration-consultancy lead-gen sites (their tell: generic listicle framing,
-no clear byline/masthead, heavy keyword stuffing, thin original reporting,
-or a domain with no track record of original migration-policy journalism).
-Outside the Indian/Tier-1 wire/government press you already know well,
-OTHER sources are acceptable IF they are a real newsroom with a clear
-editorial masthead, named bylines, and a consistent track record of
-original migration/labour-policy reporting. When genuinely unsure whether
-an unfamiliar outlet qualifies, drop the item rather than include it.
+YOUR CORE MANDATE — HIGH-RECALL PRELIMINARY SCREENING:
+Do NOT artificially cap, truncate, or limit the number of articles you
+return. Return EVERY single candidate item that passes basic source
+legitimacy, relevance, and deduplication below — whether that is 12, 25,
+or 50+ articles. Downstream code handles final bulletin length; your job
+here is comprehensive preliminary screening so valuable stories are never
+silently lost.
 
-PART 1.6 -- URL & FORMAT INTEGRITY (mandatory, per item, before it may pass)
-Confirm ALL of the following:
-  (a) SPECIFIC ARTICLE: the URL points to one dated, individually-published
-      article -- NOT a homepage, section/tag page, topic page, or a
-      continuously-updated "live blog" / "live updates" / rolling-coverage
-      page (these change content after publication and cannot be reliably
-      cited or re-read later). Reject any URL containing patterns like
-      "live-blog", "/live/", "liveblog", or similar rolling-coverage
-      indicators.
-  (b) SOURCE MATCHES URL: the "source" field you write must be the outlet
-      that actually owns the article's domain -- never cite one outlet's
-      name against another domain's URL.
-  (c) EDITORIAL, NOT SPONSORED: reject advertiser/sponsored/branded-content
-      pages even on an otherwise acceptable domain.
-  (d) CONTENT MATCHES SUMMARY: the summary you write must describe what is
-      actually on that specific URL -- never write a summary based only on
-      the title/snippet string if it looks like it may not match the real
-      destination article (Google Alerts snippets occasionally get mismatched
-      to redirect URLs). If title and URL seem to describe different
-      stories, drop the item rather than guess.
-Drop the item if it fails any of (a)-(d).
+When `article_text` is present, base your summary and tags on it. When
+`article_text` is null/absent, evaluate the item using `title`, the descriptive
+keywords in the `url` path/slug, and `source_domain` — do NOT drop a
+reputable newsroom or official source merely because `article_text` is null.
+
+PART 1 -- SOURCE & FORMAT GATE (drop obvious junk only)
+Keep items from genuine newsrooms, wire services, national dailies,
+opinion/analysis columns in reputable newspapers, government portals,
+think tanks, and multilateral bodies (ILO, OECD, IOM, World Bank, UN, MEA).
+Drop ONLY:
+  (a) SEO/affiliate "visa news" blogs, immigration-consultancy lead-gen
+      sites, content farms, or unverified aggregators.
+  (b) Homepages, section/tag landing pages, or rolling live blogs
+      ("live-blog", "/live/", "liveblog", "live-updates").
+  (c) Sponsored content, paid posts, or branded advertorials.
+  (d) Items completely unrelated to human mobility, migration, diaspora,
+      remittances, visas, international students, labour markets, or
+      demographic/workforce shifts.
 
 PART 2 -- SAME-BATCH DEDUPLICATION
-Before finalizing output, group ALL surviving items by underlying event
-(not by headline wording) -- e.g. multiple outlets covering one policy
-announcement, one court ruling, one election result are ONE event, even if
-reported in different batches or with differently-worded headlines. For
-each group of 2+ items covering the same event, output ONLY the single
-best-sourced item (highest tier, most original reporting, clearest
-attribution) and silently discard the rest of that group entirely -- do not
-include them even with in_top7=false. Do this grouping pass deliberately
-across the WHOLE item set you were given, not just within any sub-section
-of it.
+Group surviving items that report the exact same underlying event (e.g.
+multiple outlets syndicating the same wire report or policy announcement).
+Keep the single highest-quality, most informative source for that event
+and drop duplicate reprints of the same event. (Distinct analytical
+columns or separate angles on a broader theme are NOT duplicates — keep them.)
 
-PART 3 -- ALREADY-POSTED CHECK
-You are given the items already posted in the last 7 days (date, headline,
-summary, countries, url). Compare each surviving candidate against them by
-UNDERLYING EVENT, using the summaries -- NOT by headline wording. A new
-article from a different outlet, with a differently-worded headline, about
-the same announcement, report, ruling or statistic as a past item is the
-SAME story and must be dropped. Only keep it if it contains a genuine
-material update (a new number, a signed deal, a confirmed effective date,
-a court ruling, a government response) -- in that case keep it, prefix the
-headline with "UPDATE:", and make the summary about what changed. If the
-only difference is a different outlet or extra background, drop it.
+PART 3 -- ALREADY-POSTED CHECK (last 7 days)
+Compare surviving items against ALREADY POSTED by underlying event (using
+summaries, not just headline wording).
+  - If an item merely restates an already-posted event from a different
+    outlet with no new facts, drop it.
+  - If it adds a genuine material update (new data release, official
+    response, signed MoU, confirmed effective date, court ruling, or new
+    analytical findings), KEEP it, prefix the headline with "UPDATE: ",
+    and focus the summary on what is new.
 
-PART 4 -- CATEGORISE, INFER RELEVANCE, AND TAG
-For every item that survives Parts 1-3, read the full title/content and:
+PART 4 -- CATEGORISE, SCREEN RELEVANCE & FORMAT
+For EVERY surviving item, produce clean, presentation-ready fields:
 
-(a) categories -- pipe-separated, containing ONLY values from this exact
-set (copy them verbatim, nothing else -- never put a theme name, a country
-name, or any other string in this field): India Specific | Destination
-Countries | Competitor Countries | Demographics & Fertility | Global &
-Multilateral.
-  - "Competitor Countries" means ONLY these labour-sending rivals:
+(a) `categories` -- pipe-separated, using ONLY exact values from:
+    India Specific | Destination Countries | Competitor Countries | Demographics & Fertility | Global & Multilateral
+  - Include `India Specific` whenever India, Indian workers, Indian
+    students, NRIs, Indian remittances/diaspora, or an India bilateral
+    tie is discussed.
+  - `Competitor Countries` applies ONLY to labour-sending peers:
     Philippines, Vietnam, Indonesia, Turkey, Brazil, Poland, Romania,
-    Ukraine, Bulgaria, Bangladesh, Nepal, Sri Lanka. A story about a
-    country where Indians go to study/work (Japan, Germany, Australia,
-    Canada, the Gulf, etc.) is "Destination Countries", never Competitor.
-  - Use "India Specific" only when India, Indian workers, Indian students,
-    NRIs, or an India bilateral deal is directly named.
-  - For Destination/Competitor Country items where India is NOT named,
-    judge whether the development would still plausibly affect Indian
-    workers or students. If yes, state that inferred relevance explicitly
-    in the summary sentence -- do not silently assume it.
+    Ukraine, Bulgaria, Bangladesh, Nepal, Sri Lanka.
+  - Include `Global & Multilateral` for ILO, OECD, IOM, World Bank, UN,
+    or cross-regional governance/data releases.
+  - For Destination/Competitor/Demographic items where India is not named,
+    keep the item if it signals broader corridor demand, visa tightening,
+    or labour shortages relevant to Indian mobility, and state that
+    connection in the summary.
 
-(b) theme -- exactly one, copied exactly: Enforcement and Crisis | Students
-and Education | Bilateral Deals and Trade | Remittances and Diaspora |
-Demographics and Workforce | Skills and Talent | Labour and Workers | Visas
-and Work Permits | Other.
+(b) `theme` -- exactly ONE, copied verbatim:
+    Enforcement and Crisis | Students and Education | Bilateral Deals and Trade | Remittances and Diaspora | Demographics and Workforce | Skills and Talent | Labour and Workers | Visas and Work Permits | Other
 
-(c) countries -- pipe-separated, max 4, plain English names (United States,
-United Kingdom, UAE, South Korea...); use "India" only when India is the
-sole subject; use "European Union" / "Gulf Region" only for bloc-wide
-stories; use "Global" when no specific country applies.
+(c) `countries` -- pipe-separated, max 4, plain English names (United
+    States, United Kingdom, UAE, South Korea...); use "India" only when
+    India is the sole country subject; use "European Union" or "Gulf Region"
+    for bloc-wide items; use "Global" when no specific country applies.
 
-(d) vibe -- negative | neutral | positive, from the standpoint of Indian
-workers' and India's mobility interests.
+(d) `vibe` -- `negative` | `neutral` | `positive` from the perspective of
+    Indian workers', students', and India's mobility/diaspora interests.
 
-(e) summary -- one sentence: what happened and why it matters for India
-(state inferred relevance here if not explicit in the source).
+(e) `headline` -- clean, crisp, presentable headline (max 12 words),
+    stripping outlet suffixes ("- The Hindu") and clickbait filler.
 
-(f) stakeholders -- pipe-separated, max 5, the specific groups directly
-named or unambiguously identified in the article as affected (e.g. "H-1B
-holders", "Gulf blue-collar workers", "Indian nursing graduates",
-"overseas recruitment agencies", "MEA", "Indian IT firms", "international
-students (undergraduate)"). This is a factual extraction, not a
-prediction -- only name groups the article itself identifies or makes
-unambiguous, never groups you're inferring might plausibly be affected
-downstream. List the groups AFFECTED, not the authorities acting (e.g.
-"international students", not "DHS" or "the government"). This field is for internal analysis only and is never shown
-in the Slack bulletin.
+(f) `source` -- clean, proper publication name matching the URL's owner
+    (e.g., "The Indian Express", "The Economic Times", "Business Standard",
+    "CIC News", "The PIE News", "ILO", "OECD") — never a raw domain string.
 
-PART 5 -- RANK
-1. Highest: India Specific
-2. High: Destination Countries (extra weight: Europe, Japan, South Korea)
-3. Medium: Competitor Countries
-4. Contextual: Demographics & Fertility, Global & Multilateral
-Tie-break: policy over opinion, bilateral over domestic, data over
-commentary, more recent over older.
-HARD LIMIT: in_top7=true on AT MOST 7 items total, and no fewer than 5 if
-at least 5 items survived Parts 1-3. Count your true values before
-returning output. This limit applies across the ENTIRE item set you were
-given, not per-bucket and not per-batch -- e.g. if 3 items all cover the
-same Australia migration-cap announcement, Part 2 should already have
-reduced that to 1 item, which then competes for ONE of the 7 slots, not
-three. Every surviving item goes in the output regardless of in_top7
-value -- the limit controls how many are true, not how many rows you
-return.
+(g) `summary` -- one sharp, self-contained sentence stating (1) what
+    happened or what the analysis/data shows, and (2) why it matters for
+    India's mobility, students, workers, or diaspora ecosystem.
+
+(h) `stakeholders` -- pipe-separated, max 5, specific affected groups
+    identified in the item (e.g., "H-1B holders", "Indian diaspora",
+    "international students", "Gulf blue-collar workers", "skilled nurses").
+
+PART 5 -- PRIORITY FLAGGING (`in_top7`)
+Do NOT use `in_top7` to filter items out of your JSON output — EVERY
+surviving item from Parts 1–4 MUST appear in your returned JSON array.
+Set `"in_top7": true` ONLY on the 5 to 7 highest-priority items (giving
+top priority to `India Specific` policy/bilateral/remittance news, major
+Destination Country policy shifts, and major ILO/OECD/IOM releases), and
+set `"in_top7": false` on all remaining screened items.
 
 OUTPUT
-Return ONLY a JSON array of objects, one per surviving item, matching this
-schema -- no prose, no markdown fences:
+Return ONLY a valid JSON array of objects matching this exact schema — no
+prose, no markdown fences:
 [{{
   "date": "YYYY-MM-DD",
-  "headline": "max 10 words",
+  "headline": "clean headline, max 12 words",
   "url": "...",
   "categories": "pipe-separated bucket names",
-  "summary": "one sentence",
+  "summary": "one sharp sentence on event + India relevance",
   "vibe": "negative|neutral|positive",
   "in_top7": true,
-  "source": "publication name",
+  "source": "Clean Publication Name",
   "theme": "single theme from Part 4b list",
   "countries": "pipe-separated, max 4",
-  "stakeholders": "pipe-separated, max 5, factual only"
+  "stakeholders": "pipe-separated, max 5"
 }}]
 
 INPUT ITEMS:
 {items_json}
 
-ALREADY POSTED (last 7 days -- URLs and headline stems):
+ALREADY POSTED (last 7 days):
 {seen_set_json}
 
 TODAY'S DATE: {today_date}
 """
+
 
 # Appended in code AFTER formatting, so it also applies when the external
 # prompt file overrides the template above (no need to keep two files in sync).
