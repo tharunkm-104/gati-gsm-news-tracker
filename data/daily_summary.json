@@ -862,9 +862,16 @@
   },
   {
     "date": "2026-12-09",
-    "green": 0,
-    "yellow": 0,
-    "red": 1,
-    "total": 1
+    "green": 1,
+    "yellow": 3,
+    "red": 2,
+    "total": 6
+  },
+  {
+    "date": "2026-12-10",
+    "green": 1,
+    "yellow": 1,
+    "red": 0,
+    "total": 2
   }
 ]
