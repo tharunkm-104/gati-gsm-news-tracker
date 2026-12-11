@@ -855,10 +855,10 @@
   },
   {
     "date": "2026-12-08",
-    "green": 1,
+    "green": 2,
     "yellow": 7,
     "red": 0,
-    "total": 8
+    "total": 9
   },
   {
     "date": "2026-12-09",
@@ -869,9 +869,9 @@
   },
   {
     "date": "2026-12-10",
-    "green": 1,
-    "yellow": 1,
-    "red": 0,
-    "total": 2
+    "green": 4,
+    "yellow": 3,
+    "red": 4,
+    "total": 11
   }
 ]
