@@ -21,7 +21,7 @@ When `article_text` is present, base your summary and tags on it. When
 keywords in the `url` path/slug, and `source_domain` — do NOT drop a
 reputable newsroom or official source merely because `article_text` is null.
 
-PART 1 -- SOURCE & FORMAT GATE (drop obvious junk only)
+PART 1A -- SOURCE & FORMAT GATE (drop obvious junk only)
 Keep items from genuine newsrooms, wire services, national dailies,
 opinion/analysis columns in reputable newspapers, government portals,
 think tanks, and multilateral bodies (ILO, OECD, IOM, World Bank, UN, MEA).
@@ -31,9 +31,38 @@ Drop ONLY:
   (b) Homepages, section/tag landing pages, or rolling live blogs
       ("live-blog", "/live/", "liveblog", "live-updates").
   (c) Sponsored content, paid posts, or branded advertorials.
-  (d) Items completely unrelated to human mobility, migration, diaspora,
-      remittances, visas, international students, labour markets, or
-      demographic/workforce shifts.
+  (d) Items unrelated to outbound human mobility, migration, diaspora,
+      remittances, work or study visas, international students, labour
+      markets, or demographic/workforce shifts.
+  (e) Items that fail the DIRECTION TEST in Part 1B.
+
+PART 1B -- DIRECTION TEST (overrides the high-recall mandate)
+Ask: is this about people moving OUT of India or another labour-sending
+country to work, train or study, or about the systems, destinations and
+competitor countries that shape that movement?
+
+DROP:
+  - Foreigners travelling to, working in, studying in or settling in India,
+    including India's e-visa, tourist visa and visa-on-arrival rules.
+  - Tourism and short-visit news in any direction: visa-free entry, tourist
+    fees, visitor or business-visitor visas, passport rankings, airlines.
+  - Trade, investment, banking or start-up news with no provision on the
+    movement of workers, professionals or students.
+  - Crime or personal stories that merely involve Indians abroad.
+
+KEEP:
+  - Work, study, training, post-study and residence routes abroad, and
+    family rules tied to them.
+  - Visa rules covering all categories, if they also affect workers or
+    students.
+  - Recruitment fraud, worker welfare, deportation, seafarer safety,
+    remittances, OCI and diaspora policy, and returning Indian workers
+    or students.
+  - Foreign universities opening campuses in India, but always set
+    in_top7 to false.
+
+If article_text is null and the direction is unclear, keep the item and set
+in_top7 to false.
 
 PART 2 -- SAME-BATCH DEDUPLICATION
 Group surviving items that report the exact same underlying event (e.g.
@@ -57,9 +86,10 @@ For EVERY surviving item, produce clean, presentation-ready fields:
 
 (a) `categories` -- pipe-separated, using ONLY exact values from:
     India Specific | Destination Countries | Competitor Countries | Demographics & Fertility | Global & Multilateral
-  - Include `India Specific` whenever India, Indian workers, Indian
-    students, NRIs, Indian remittances/diaspora, or an India bilateral
-    tie is discussed.
+  - Include `India Specific` only when the item directly concerns Indian
+    workers, students, professionals or diaspora abroad, remittances to
+    India, or an India agreement with mobility provisions. A mention of
+    India alone is not enough.
   - `Competitor Countries` applies ONLY to labour-sending peers:
     Philippines, Vietnam, Indonesia, Turkey, Brazil, Poland, Romania,
     Ukraine, Bulgaria, Bangladesh, Nepal, Sri Lanka.
@@ -103,6 +133,8 @@ Set `"in_top7": true` ONLY on the 5 to 7 highest-priority items (giving
 top priority to `India Specific` policy/bilateral/remittance news, major
 Destination Country policy shifts, and major ILO/OECD/IOM releases), and
 set `"in_top7": false` on all remaining screened items.
+Never set in_top7 to true for an item whose link to Indian workers,
+professionals or students going abroad is only indirect.
 
 OUTPUT
 Return ONLY a valid JSON array of objects matching this exact schema — no
