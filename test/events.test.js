@@ -73,10 +73,10 @@ test('url_verification returns the challenge', async () => {
 
 test('link_shared -> chat.unfurl with embed-declaring entity (no preview_url yet)', async () => {
   calls.length = 0;
-  const url = 'https://gati-mobility-sentiment-tracker.vercel.app/';
+  const url = 'https://gsm-news-tracker.vercel.app/';
   const res = await POST(signed({
     type: 'event_callback',
-    event: { type: 'link_shared', channel: 'C123', message_ts: '1700000000.000100', links: [{ domain: 'gati-mobility-sentiment-tracker.vercel.app', url }] },
+    event: { type: 'link_shared', channel: 'C123', message_ts: '1700000000.000100', links: [{ domain: 'gsm-news-tracker.vercel.app', url }] },
   }));
   assert.equal(res.status, 200);
   assert.equal(calls.length, 1);
@@ -88,7 +88,7 @@ test('link_shared -> chat.unfurl with embed-declaring entity (no preview_url yet
   const e = p.metadata.entities[0];
   assert.equal(e.app_unfurl_url, url);
   assert.equal(e.entity_type, 'slack#/entities/item');
-  assert.equal(e.external_ref.id, 'gati-mobility-sentiment-tracker');
+  assert.equal(e.external_ref.id, 'gati-gsm-news-tracker');
   assert.deepEqual(e.entity_payload.attributes.full_size_preview, { is_supported: true, mime_type: 'application/vnd.slack-embed' });
   assert.equal('preview_url' in e.entity_payload.attributes.full_size_preview, false);
   console.log('    chat.unfurl content-type:', calls[0].contentType);
@@ -96,7 +96,7 @@ test('link_shared -> chat.unfurl with embed-declaring entity (no preview_url yet
 
 test('link_shared for the GitHub Pages URL also unfurls; unrelated links do not', async () => {
   calls.length = 0;
-  const gh = 'https://tharunkm-104.github.io/gati-mobility-sentiment-tracker/';
+  const gh = 'https://tharunkm-104.github.io/gati-gsm-news-tracker/';
   await POST(signed({ type: 'event_callback', event: { type: 'link_shared', channel: 'C1', message_ts: '1.1', links: [
     { domain: 'github.io', url: gh },
     { domain: 'github.io', url: 'https://tharunkm-104.github.io/some-other-repo/' },
@@ -115,7 +115,7 @@ test('entity_details_requested -> entity.presentDetails with preview_url', async
   calls.length = 0;
   const res = await POST(signed({
     type: 'event_callback',
-    event: { type: 'entity_details_requested', trigger_id: 'trig.123', external_ref: { id: 'gati-mobility-sentiment-tracker' }, entity_url: 'https://gati-mobility-sentiment-tracker.vercel.app/' },
+    event: { type: 'entity_details_requested', trigger_id: 'trig.123', external_ref: { id: 'gati-gsm-news-tracker' }, entity_url: 'https://gsm-news-tracker.vercel.app/' },
   }));
   assert.equal(res.status, 200);
   assert.equal(calls.length, 1);
@@ -123,7 +123,7 @@ test('entity_details_requested -> entity.presentDetails with preview_url', async
   const p = decode(calls[0]);
   assert.equal(p.trigger_id, 'trig.123');
   const fsp = p.metadata.entity_payload.attributes.full_size_preview;
-  assert.deepEqual(fsp, { is_supported: true, mime_type: 'application/vnd.slack-embed', preview_url: 'https://gati-mobility-sentiment-tracker.vercel.app/' });
+  assert.deepEqual(fsp, { is_supported: true, mime_type: 'application/vnd.slack-embed', preview_url: 'https://gsm-news-tracker.vercel.app/' });
   assert.equal('app_unfurl_url' in p.metadata, false);
   console.log('    presentDetails content-type:', calls[0].contentType);
 });
