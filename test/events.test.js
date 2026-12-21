@@ -133,3 +133,36 @@ test('entity_details_requested for a different entity is ignored', async () => {
   await POST(signed({ type: 'event_callback', event: { type: 'entity_details_requested', trigger_id: 't', external_ref: { id: 'something-else' } } }));
   assert.equal(calls.length, 0);
 });
+
+test('multiple apps: SLACK_APPS picks the secret and bot token by api_app_id', async () => {
+  process.env.SLACK_APPS = JSON.stringify({ A2: { signingSecret: 'secret-two', botToken: 'xoxb-two' } });
+  try {
+    const ev = (extra = {}) => ({
+      type: 'event_callback',
+      api_app_id: 'A2',
+      team_id: 'T2',
+      event: { type: 'link_shared', channel: 'C9', message_ts: '2.2', links: [{ domain: 'gsm-news-tracker.vercel.app', url: 'https://gsm-news-tracker.vercel.app/' }] },
+      ...extra,
+    });
+
+    calls.length = 0;
+    const ok = await POST(signed(ev(), { secret: 'secret-two' }));
+    assert.equal(ok.status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].auth, 'Bearer xoxb-two');
+
+    // Signed with the default app's secret but claiming app A2 -> rejected.
+    calls.length = 0;
+    const bad = await POST(signed(ev(), { secret: SECRET }));
+    assert.equal(bad.status, 401);
+    assert.equal(calls.length, 0);
+
+    // An app that is not listed still uses the default secret and token.
+    calls.length = 0;
+    const dflt = await POST(signed(ev({ api_app_id: 'A1' }), { secret: SECRET }));
+    assert.equal(dflt.status, 200);
+    assert.equal(calls[0].auth, 'Bearer xoxb-test');
+  } finally {
+    delete process.env.SLACK_APPS;
+  }
+});
