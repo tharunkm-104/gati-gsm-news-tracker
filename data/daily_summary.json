@@ -939,9 +939,9 @@
   },
   {
     "date": "2026-12-21",
-    "green": 0,
-    "yellow": 1,
-    "red": 0,
-    "total": 1
+    "green": 2,
+    "yellow": 2,
+    "red": 2,
+    "total": 6
   }
 ]
