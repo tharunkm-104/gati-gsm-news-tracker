@@ -943,5 +943,19 @@
     "yellow": 2,
     "red": 2,
     "total": 6
+  },
+  {
+    "date": "2026-12-22",
+    "green": 1,
+    "yellow": 2,
+    "red": 2,
+    "total": 5
+  },
+  {
+    "date": "2026-12-23",
+    "green": 0,
+    "yellow": 1,
+    "red": 0,
+    "total": 1
   }
 ]
